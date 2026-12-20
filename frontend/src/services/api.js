@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api/weather',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/weather',
+  timeout: 10000,
 });
 
 export const getWeather = (city) => api.get(`/${encodeURIComponent(city)}`);
@@ -14,6 +15,3 @@ export const getFavorites = () => api.get('/favorites');
 export const addFavorite = (data) => api.post('/favorites', data);
 export const removeFavorite = (city) =>
   api.delete(`/favorites/${encodeURIComponent(city)}`);
-
-export const iconUrl = (icon) =>
-  `https://openweathermap.org/img/wn/${icon}@2x.png`;
