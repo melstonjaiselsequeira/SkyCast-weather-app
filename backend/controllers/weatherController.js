@@ -1,5 +1,3 @@
-const SearchHistory = require('../models/SearchHistory');
-const Favorite = require('../models/Favorite');
 const weatherService = require('../services/weatherService');
 
 const sanitizeString = (value, maxLen = 100) => {
@@ -45,14 +43,6 @@ exports.getWeather = async (req, res) => {
 
     const airQuality = await weatherService.fetchAirQuality(current.lat, current.lon);
 
-    await SearchHistory.create({
-      city: current.city,
-      country: current.country,
-      temperature: current.temperature,
-      description: current.description,
-      icon: current.icon,
-    });
-
     return res.json({
       current,
       forecast: forecastBundle.forecast,
@@ -78,14 +68,6 @@ exports.getWeatherByCoords = async (req, res) => {
       weatherService.fetchAirQuality(lat, lon),
     ]);
 
-    await SearchHistory.create({
-      city: current.city,
-      country: current.country,
-      temperature: current.temperature,
-      description: current.description,
-      icon: current.icon,
-    });
-
     return res.json({
       current,
       forecast: forecastBundle.forecast,
@@ -107,76 +89,5 @@ exports.searchCities = async (req, res) => {
     return res.json(results);
   } catch (err) {
     return handleWeatherError(res, err);
-  }
-};
-
-exports.getHistory = async (_req, res) => {
-  try {
-    const history = await SearchHistory.find().sort({ createdAt: -1 }).limit(10);
-    return res.json(history);
-  } catch (err) {
-    console.error('Failed to read history:', err.message);
-    return res.status(500).json({ message: 'Failed to load search history.' });
-  }
-};
-
-exports.clearHistory = async (_req, res) => {
-  try {
-    await SearchHistory.deleteMany({});
-    return res.json({ message: 'History cleared' });
-  } catch (err) {
-    console.error('Failed to clear history:', err.message);
-    return res.status(500).json({ message: 'Failed to clear search history.' });
-  }
-};
-
-exports.getFavorites = async (_req, res) => {
-  try {
-    const favorites = await Favorite.find().sort({ createdAt: -1 });
-    return res.json(favorites);
-  } catch (err) {
-    console.error('Failed to read favorites:', err.message);
-    return res.status(500).json({ message: 'Failed to load favorites.' });
-  }
-};
-
-exports.addFavorite = async (req, res) => {
-  try {
-    const city = sanitizeString(req.body?.city);
-    const country = sanitizeString(req.body?.country || '', 16);
-    const lat = req.body?.lat !== undefined ? parseCoordinate(req.body.lat, -90, 90) : undefined;
-    const lon = req.body?.lon !== undefined ? parseCoordinate(req.body.lon, -180, 180) : undefined;
-
-    if (!city) {
-      return res.status(400).json({ message: 'A valid city name is required.' });
-    }
-
-    const update = { city, country };
-    if (lat !== null && lat !== undefined) update.lat = lat;
-    if (lon !== null && lon !== undefined) update.lon = lon;
-
-    const favorite = await Favorite.findOneAndUpdate(
-      { city },
-      update,
-      { upsert: true, new: true }
-    );
-    return res.status(201).json(favorite);
-  } catch (err) {
-    console.error('Failed to save favorite:', err.message);
-    return res.status(400).json({ message: 'Could not save favorite city.' });
-  }
-};
-
-exports.removeFavorite = async (req, res) => {
-  try {
-    const city = sanitizeString(req.params.city);
-    if (!city) {
-      return res.status(400).json({ message: 'A valid city name is required.' });
-    }
-    await Favorite.findOneAndDelete({ city });
-    return res.json({ message: 'Removed from favorites' });
-  } catch (err) {
-    console.error('Failed to remove favorite:', err.message);
-    return res.status(500).json({ message: 'Failed to remove favorite city.' });
   }
 };

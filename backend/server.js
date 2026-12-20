@@ -1,7 +1,6 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const connectDB = require('./config/db');
 const weatherRoutes = require('./routes/weatherRoutes');
 
 const app = express();
@@ -31,11 +30,9 @@ app.use(
       }
       return callback(new Error('Origin not allowed by CORS'));
     },
-    methods: ['GET', 'POST', 'DELETE'],
+    methods: ['GET'],
   })
 );
-
-app.use(express.json({ limit: '16kb' }));
 
 // Lightweight IP rate limiter to protect weather API quota
 const windowMs = Number(process.env.RATE_LIMIT_WINDOW_MS) || 60000;
@@ -59,7 +56,6 @@ const rateLimiter = (req, res, next) => {
   return next();
 };
 
-// Periodically purge expired rate-limit entries
 setInterval(() => {
   const now = Date.now();
   for (const [ip, entry] of requestHits.entries()) {
@@ -81,16 +77,6 @@ app.use((err, _req, res, _next) => {
   return res.status(500).json({ message: 'Internal server error' });
 });
 
-const start = async () => {
-  try {
-    await connectDB();
-    app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
-    });
-  } catch (err) {
-    console.error('Failed to start server:', err.message);
-    process.exit(1);
-  }
-};
-
-start();
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});

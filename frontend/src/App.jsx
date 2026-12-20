@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import AtmosphereCanvas from './components/AtmosphereCanvas';
 import SearchBar from './components/SearchBar';
 import CurrentWeather from './components/CurrentWeather';
@@ -8,15 +8,7 @@ import Forecast from './components/Forecast';
 import ComparePanel from './components/ComparePanel';
 import Sidebar from './components/Sidebar';
 import WelcomeShowcase from './components/WelcomeShowcase';
-import {
-  getWeather,
-  getWeatherByCoords,
-  getHistory,
-  clearHistory as clearHistoryApi,
-  getFavorites,
-  addFavorite as addFavoriteApi,
-  removeFavorite as removeFavoriteApi,
-} from './services/api';
+import { getWeather, getWeatherByCoords } from './services/api';
 import { getShowcaseWeather } from './data/showcaseWeather';
 import { getAtmosphereTheme } from './utils/weatherUtils';
 
@@ -40,7 +32,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [statusNotice, setStatusNotice] = useState('');
-  const [dataSource, setDataSource] = useState('live'); // 'live' | 'showcase'
+  const [dataSource, setDataSource] = useState('live');
   const [unit, setUnit] = useState(() => localStorage.getItem(STORAGE_KEYS.unit) || 'C');
   const [history, setHistory] = useState(() => readLocal(STORAGE_KEYS.history, []));
   const [favorites, setFavorites] = useState(() => readLocal(STORAGE_KEYS.favorites, []));
@@ -57,24 +49,9 @@ function App() {
     document.documentElement.style.setProperty('--accent-2', theme.accentSecondary);
   }, [theme]);
 
-  const loadSidebar = useCallback(async () => {
-    try {
-      const [histRes, favRes] = await Promise.all([getHistory(), getFavorites()]);
-      if (Array.isArray(histRes.data)) setHistory(histRes.data);
-      if (Array.isArray(favRes.data)) setFavorites(favRes.data);
-    } catch {
-      /* Keep localStorage-backed sidebar state when backend is offline */
-    }
-  }, []);
-
-  useEffect(() => {
-    loadSidebar();
-  }, [loadSidebar]);
-
-  const recordLocalHistory = (current) => {
+  const recordHistory = (current) => {
     setHistory((prev) => {
       const entry = {
-        _id: `local-${Date.now()}`,
         city: current.city,
         country: current.country,
         temperature: current.temperature,
@@ -95,7 +72,7 @@ function App() {
     setDataSource('showcase');
     setError('');
     setStatusNotice(notice || `Interactive Showcase · ${sample.current.city}`);
-    recordLocalHistory(sample.current);
+    recordHistory(sample.current);
     return true;
   };
 
@@ -107,7 +84,7 @@ function App() {
       const { data } = await getWeather(city);
       setWeather(data);
       setDataSource('live');
-      loadSidebar();
+      recordHistory(data.current);
     } catch (err) {
       const fallback = getShowcaseWeather(city);
       if (fallback) {
@@ -142,7 +119,7 @@ function App() {
           const { data } = await getWeatherByCoords(latitude, longitude);
           setWeather(data);
           setDataSource('live');
-          loadSidebar();
+          recordHistory(data.current);
         } catch (err) {
           setWeather(null);
           setError(
@@ -160,61 +137,30 @@ function App() {
     );
   };
 
-  const handleToggleFavorite = async () => {
+  const handleToggleFavorite = () => {
     if (!weather?.current) return;
     const { city, country, lat, lon } = weather.current;
-    const exists = favorites.some((f) => f.city.toLowerCase() === city.toLowerCase());
-
-    if (exists) {
-      setFavorites((prev) => {
-        const next = prev.filter((f) => f.city.toLowerCase() !== city.toLowerCase());
-        localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(next));
-        return next;
-      });
-      try {
-        await removeFavoriteApi(city);
-        loadSidebar();
-      } catch {
-        /* local state already updated */
-      }
-    } else {
-      const optimistic = { _id: `local-${city}`, city, country, lat, lon };
-      setFavorites((prev) => {
-        const next = [optimistic, ...prev];
-        localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(next));
-        return next;
-      });
-      try {
-        await addFavoriteApi({ city, country, lat, lon });
-        loadSidebar();
-      } catch {
-        /* local state already updated */
-      }
-    }
+    setFavorites((prev) => {
+      const exists = prev.some((f) => f.city.toLowerCase() === city.toLowerCase());
+      const next = exists
+        ? prev.filter((f) => f.city.toLowerCase() !== city.toLowerCase())
+        : [{ city, country, lat, lon }, ...prev];
+      localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(next));
+      return next;
+    });
   };
 
-  const handleRemoveFavorite = async (city) => {
+  const handleRemoveFavorite = (city) => {
     setFavorites((prev) => {
       const next = prev.filter((f) => f.city.toLowerCase() !== city.toLowerCase());
       localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(next));
       return next;
     });
-    try {
-      await removeFavoriteApi(city);
-      loadSidebar();
-    } catch {
-      /* local state already updated */
-    }
   };
 
-  const handleClearHistory = async () => {
+  const handleClearHistory = () => {
     setHistory([]);
     localStorage.setItem(STORAGE_KEYS.history, JSON.stringify([]));
-    try {
-      await clearHistoryApi();
-    } catch {
-      /* local state already updated */
-    }
   };
 
   const handleToggleCompare = () => {
@@ -243,7 +189,6 @@ function App() {
       <div className="noise-overlay" aria-hidden="true" />
 
       <div className="app-container">
-        {/* Top Floating Glass Nav */}
         <header className="top-nav">
           <button
             type="button"

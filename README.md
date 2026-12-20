@@ -1,23 +1,32 @@
-# SkyCast — MERN Weather Application
+# SkyCast — Atmospheric Intelligence Weather App
 
-A full-stack weather app built with **MongoDB**, **Express**, **React**, and **Node.js**. Search any city, view current conditions and a 5-day forecast, save favorites, and browse recent searches stored in MongoDB.
+A modern full-stack weather application built with **React**, **Vite**, and **Node.js**, featuring a reactive atmospheric particle canvas, 24-hour spline telemetry charts, solar arc tracking, wind compass, air quality metrics, city comparison, and interactive showcase portals.
+
+Deploys as a **single link on Vercel** (frontend + serverless API together) with zero database required.
 
 ## Features
 
-- City search with autocomplete suggestions
-- Current weather (temperature, humidity, wind, pressure, sunrise/sunset)
-- 5-day forecast
-- Geolocation (“use my location”)
-- Favorite cities (stored in MongoDB)
-- Recent search history (stored in MongoDB)
+- **Reactive Atmospheric Canvas**: Dynamic particle and lighting scenes that morph to match live conditions (Clear Day, Clear Night, Rain, Storm, Snow, Clouds, Mist)
+- **Hero Telemetry & Atmospheric Brief**: Real-time local clock, coordinates, animated vector weather icons, comfort score, and outfit guidance
+- **24-Hour Spline Curve**: Interactive hover scrubber with switchable Temperature, Precipitation, and Wind views
+- **Telemetry Bento Grid**: Solar Arc (sunrise/sunset progress), Wind Vector Compass, Air Quality Index (AQI + PM2.5/PM10/O₃/NO₂), Humidity & Dew Point, Visibility, Pressure, and Cloud Cover
+- **5-Day Outlook**: Proportional temperature range bars with expandable daily detail drawers
+- **Multi-City Comparison**: Pin up to 3 cities side by side
+- **Zero-Database Local Persistence**: Saved favorites, recent searches, and `°C / °F` preferences stored privately in browser `localStorage`
+- **Interactive Showcase Mode**: Explore 6 curated global cities immediately even before configuring an API key
 
-## Prerequisites
+## Deploy on Vercel (Single Link — Recommended)
 
-- [Node.js](https://nodejs.org/) (v18+)
-- [MongoDB](https://www.mongodb.com/try/download/community) running locally, or a [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) connection string
-- Free API key from [OpenWeatherMap](https://openweathermap.org/api)
+1. Push this repo to GitHub.
+2. Go to [vercel.com/new](https://vercel.com/new) and import `SkyCast-weather-app`.
+3. Keep the **Root Directory** as `./` (`vercel.json` automatically builds `frontend/` and deploys `api/` as serverless functions).
+4. Add these 3 **Environment Variables** in Vercel:
+   - `OPENWEATHER_API_KEY` = your API key from [openweathermap.org/api_keys](https://home.openweathermap.org/api_keys)
+   - `OPENWEATHER_BASE_URL` = `https://api.openweathermap.org/data/2.5`
+   - `OPENWEATHER_GEO_URL` = `https://api.openweathermap.org/geo/1.0`
+5. Click **Deploy** — both the React UI and `/api/weather/*` run under your single `.vercel.app` link!
 
-## Setup
+## Local Development
 
 ### 1. Backend
 
@@ -27,15 +36,7 @@ npm install
 cp .env.example .env
 ```
 
-Edit `backend/.env`:
-
-```env
-PORT=5000
-MONGODB_URI=mongodb://127.0.0.1:27017/weather-app
-OPENWEATHER_API_KEY=your_actual_api_key
-```
-
-Start the API:
+Add your key to `backend/.env` and start the API:
 
 ```bash
 npm run dev
@@ -48,69 +49,17 @@ In a new terminal:
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## Project Structure
-
-```
-weather-app/
-├── backend/
-│   ├── config/db.js          # MongoDB connection
-│   ├── controllers/          # Route handlers
-│   ├── models/               # Mongoose schemas
-│   ├── routes/               # Express routes
-│   ├── services/             # OpenWeatherMap API client
-│   └── server.js
-├── frontend/
-│   └── src/
-│       ├── components/       # React UI components
-│       └── services/api.js   # Axios API client
-└── README.md
-```
-##These are the files that implement SkyCast end to end:
-```
-Backend:
-backend/server.js
-backend/config/db.js
-backend/controllers/weatherController.js
-backend/models/Favorite.js, SearchHistory.js
-backend/routes/weatherRoutes.js
-backend/services/weatherService.js
-Config you maintain: backend/package.json, backend/.gitignore, backend/.env.example
-Local secrets only: backend/.env (you fill this in; don’t treat it as “source code” to share)
-
-Frontend:
-frontend/src/App.jsx
-frontend/src/main.jsx
-frontend/src/index.css
-frontend/src/components/CurrentWeather.jsx, Forecast.jsx, SearchBar.jsx, Sidebar.jsx
-frontend/src/services/api.js
-Project config: frontend/package.json, frontend/vite.config.js, frontend/index.html, frontend/.gitignore
-
-```
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/api/health` | Health check |
-| GET | `/api/weather/:city` | Current + forecast for city |
-| GET | `/api/weather/coords?lat=&lon=` | Weather by coordinates |
+| GET | `/api/weather/:city` | Current weather, 24h hourly, 5-day forecast, and AQI |
+| GET | `/api/weather/coords?lat=&lon=` | Weather bundle by coordinates |
 | GET | `/api/weather/search?q=` | City autocomplete |
-| GET | `/api/weather/history` | Recent searches |
-| DELETE | `/api/weather/history` | Clear history |
-| GET | `/api/weather/favorites` | List favorites |
-| POST | `/api/weather/favorites` | Add favorite |
-| DELETE | `/api/weather/favorites/:city` | Remove favorite |
-
-## Tech Stack
-
-- **MongoDB** + **Mongoose** — search history & favorites
-- **Express** — REST API
-- **React** + **Vite** — frontend
-- **Axios** — HTTP client
-- **OpenWeatherMap API** — weather data
-
-
